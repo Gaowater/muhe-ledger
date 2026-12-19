@@ -611,6 +611,9 @@ svg{display:block}
   .tabbar{display:none}
   #viewStats[hidden]{display:block!important}
   #viewCompare[hidden]{display:block!important}
+  /* 本机关闭「对比页面」时：桌面双列布局里彻底隐藏对比列，统计列占满右侧 */
+  html[data-cmp="off"] #viewCompare{display:none!important}
+  html[data-cmp="off"] .main{grid-template-areas:"bills stats" "bills stats"}
   .main{display:grid;grid-template-areas:"bills stats" "bills compare";grid-template-columns:1fr 1fr;gap:32px;align-items:start}
   #viewBills{grid-area:bills}
   #viewStats{grid-area:stats}
@@ -893,6 +896,10 @@ svg{display:block}
         <button data-ms="30">中</button>
         <button data-ms="45">强</button>
       </div>
+    </div>
+    <div class="set-row">
+      <div class="set-row-label">对比页面<span class="set-row-sub">关闭后仅本机隐藏入口，比账数据照常同步</span></div>
+      <label class="switch"><input type="checkbox" id="cmpShowToggle"><span class="switch-slider"></span></label>
     </div>
     <div class="set-row set-opt" id="optUpdateRow" role="button" tabindex="0" aria-label="检查更新">
       <div class="set-row-label">检查更新<span class="set-row-sub">检测新版本并更新</span></div>
@@ -2083,6 +2090,8 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
 
 /* 视图切换 */
 function setView(v){
+  /* 本机关闭对比页时，任何入口（含程序调用）都不允许切进对比视图 */
+  if(v==='compare'&&!cmpShowOn())v='bills';
   state.view=v;
   document.querySelectorAll('.tab').forEach(t=>{const on=t.dataset.view===v;t.classList.toggle('active',on);t.setAttribute('aria-selected',on)});
   $('viewBills').hidden=v!=='bills';
@@ -2312,6 +2321,19 @@ function pressKey(key){
 /* 按键震动：配置存 localStorage，优先走原生 bridge（App），浏览器兜底 Vibration API */
 function loadVib(){try{const v=JSON.parse(localStorage.getItem('ledger.vib')||'');if(v&&typeof v.on==='boolean')return v}catch(e){}return{on:true,ms:30}}
 function saveVib(v){localStorage.setItem('ledger.vib',JSON.stringify(v))}
+/* 对比页面显示开关：纯本机显示偏好（ledger.compare.show），不写入云端配置。
+   关闭后只隐藏底部「对比」入口与对比视图；记账/删除/sync 触发的
+   uploadAggregate / uploadDetails 与页面可见性无关，房间数据仍照常互通。 */
+const cmpShowKey='ledger.compare.show';
+function cmpShowOn(){try{return localStorage.getItem(cmpShowKey)!=='0'}catch(e){return true}}
+function applyCmpShow(){
+  const on=cmpShowOn();
+  document.documentElement.dataset.cmp=on?'on':'off';
+  const tab=document.querySelector('.tab[data-view="compare"]');
+  if(tab)tab.hidden=!on;
+  if(!on&&state.view==='compare')setView('bills');
+  $('viewCompare').hidden=!on||state.view!=='compare';
+}
 function vibrateKey(){
   const v=loadVib();
   if(!v.on)return;
@@ -2410,6 +2432,7 @@ function openSettings(){
   $('setKey').value=sbCfg?sbCfg.key:'';
   $('setOwner').value=sbCfg?sbCfg.owner:'';
   $('disconnectBtn').disabled=!sbCfg;
+  $('cmpShowToggle').checked=cmpShowOn();
   const st=$('setStatus');
   st.className='set-status'+(sbCfg?' ok':'');
   st.textContent=sbCfg?'已连接，本地优先、云端自动同步':'未配置——填好下方三项即可开启双端同步';
@@ -2504,6 +2527,16 @@ $('setConfirmOk').addEventListener('click',()=>{
       vibrateKey();
     });
   });
+})();
+/* 对比页面显示开关交互（仅本机） */
+(function(){
+  const t=$('cmpShowToggle');
+  t.checked=cmpShowOn();
+  t.addEventListener('change',()=>{
+    try{localStorage.setItem(cmpShowKey,t.checked?'1':'0')}catch(e){}
+    applyCmpShow();
+  });
+  applyCmpShow();
 })();
 $('settingsBtn').addEventListener('click',openSettings);
 $('closeSettings').addEventListener('click',closeSettings);
