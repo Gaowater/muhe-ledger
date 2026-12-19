@@ -1,9 +1,9 @@
 {
-  "version": "20261112-1644",
+  "version": "20261219-1232",
   "files": [
     {
       "path": "index.html",
-      "sha256": "a1a799255f233d4fa22897504fdfd2a53dd6bda4815f9384a80a22907982bebf"
+      "sha256": "902828460c7bacf62b1ec578e179d50f2a7a5a2c1e4e2094c3f5397a6ac7c503"
     },
     {
       "path": "supabase.min.js",
